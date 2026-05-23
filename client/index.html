@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head><link rel="stylesheet" href="style.css"></head>
+<body>
+    <nav>
+        <h2>🏥 PEOPLES HOSPITAL</h2>
+        <li onclick="showPage('dashboard')">Patient Dashboard</li>
+        <li onclick="showPage('staff')">Medical Staff</li>
+        <li onclick="showPage('admit')">Admit Patient</li>
+    </nav>
+    <div class="content">
+        <div id="dashboard" class="page active"><h1>Active Patients</h1><div id="p-grid" class="grid"></div></div>
+        <div id="staff" class="page"><h1>Medical Staff</h1><div id="s-grid" class="grid"></div></div>
+        <div id="admit" class="page">
+            <h1>Admit New Patient</h1>
+            <form id="admitForm">
+                <input type="text" id="name" placeholder="Full Name" required>
+                <input type="number" id="age" placeholder="Age" required>
+                <input type="tel" id="phone" placeholder="Phone Number" required>
+                <input type="datetime-local" id="dateTime" required>
+                <input type="text" id="bed" placeholder="Bed Number" required>
+                <select id="docSelect" required></select>
+                <button type="submit">Submit Admission</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        const API = 'http://localhost:5000/api';
+        async function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'staff') fetchDoctors();
+            if(id === 'dashboard') fetchPatients();
+            if(id === 'admit') loadDocDropdown();
+        }
+        async function fetchPatients() {
+            const res = await fetch(API + '/patients');
+            const data = await res.json();
+            document.getElementById('p-grid').innerHTML = data.map(p => `
+                <div class="card">
+                    <h3>${p.name}</h3>
+                    <p>Age: ${p.age} | Phone: ${p.phone}</p>
+                    <p>Bed: ${p.bedNo}</p>
+                    <p>Appt: ${new Date(p.appointmentDate).toLocaleString()}</p>
+                    <p style="color:#2563eb; font-weight:bold;">${p.doctorId?.name || 'Unassigned'}</p>
+                    <p>Specialty: ${p.doctorId?.specialty || 'N/A'}</p>
+                </div>`).join('');
+        }
+        async function fetchDoctors() {
+            const res = await fetch(API + '/doctors');
+            const data = await res.json();
+            document.getElementById('s-grid').innerHTML = data.map(d => `
+                <div class="card">
+                    <img src="${d.imageUrl}" style="width:100px; height:100px; border-radius:50%">
+                    <h3>${d.name}</h3><p>${d.specialty}</p>
+                </div>`).join('');
+        }
+        async function loadDocDropdown() {
+            const res = await fetch(API + '/doctors');
+            const docs = await res.json();
+            document.getElementById('docSelect').innerHTML = docs.map(d => `<option value="${d._id}">${d.name} (${d.specialty})</option>`).join('');
+        }
+        document.getElementById('admitForm').onsubmit = async (e) => {
+            e.preventDefault();
+            await fetch(API + '/patients', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
+                name: document.getElementById('name').value, age: document.getElementById('age').value,
+                phone: document.getElementById('phone').value, appointmentDate: document.getElementById('dateTime').value,
+                bedNo: document.getElementById('bed').value, doctorId: document.getElementById('docSelect').value
+            })});
+            alert('Patient Added!'); showPage('dashboard');
+        };
+        showPage('dashboard');
+    </script>
+</body>
+</html>
